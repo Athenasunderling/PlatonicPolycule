@@ -457,12 +457,12 @@ const FLOWER_THEMES = {
             const fallbackKey = DEFAULT_FLOWER_ORDER[idx];
             if (typeof p === 'string') {
               return {
-              id: p.id || `p${idx + 1}`,
-              name: (p.name && p.name.trim()) ? p.name.trim() : `Player ${idx + 1}`,
-              color: normColor,
-              customHex: normalizeHex(p.customHex, defaultHex),
-              avatarUrl: (typeof p.avatarUrl === 'string' && p.avatarUrl.startsWith('data:image/')) ? p.avatarUrl : ''
-            };
+                id: `p${idx + 1}`,
+                name: p || `Player ${idx + 1}`,
+                color: fallbackKey,
+                customHex: FLOWER_THEMES[fallbackKey].hex,
+                avatarUrl: ''
+              };
             }
             const normColor = normalizeFlower(p.color, idx);
             const defaultHex = normColor === 'custom'
@@ -472,7 +472,8 @@ const FLOWER_THEMES = {
               id: p.id || `p${idx + 1}`,
               name: (p.name && p.name.trim()) ? p.name.trim() : `Player ${idx + 1}`,
               color: normColor,
-              customHex: normalizeHex(p.customHex, defaultHex)
+              customHex: normalizeHex(p.customHex, defaultHex),
+              avatarUrl: (typeof p.avatarUrl === 'string' && p.avatarUrl.startsWith('data:image/')) ? p.avatarUrl : ''
             };
           });
         }
@@ -689,6 +690,13 @@ const FLOWER_THEMES = {
             ${getInitials(player.name)}
           </div>
         `;
+      }
+
+      function buildDropdownOptions(selectedColor) {
+        const flowerOpts = Object.entries(FLOWER_THEMES).map(([key, item]) =>
+          `<option value="${key}" ${selectedColor === key ? 'selected' : ''}>${item.label}</option>`
+        ).join('');
+        return `${flowerOpts}<option value="custom" ${selectedColor === 'custom' ? 'selected' : ''}>Custom Hex...</option>`;
       }
 
       function renderWeekHeader() {
