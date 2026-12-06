@@ -445,7 +445,8 @@ const FLOWER_THEMES = {
             id: `p${i + 1}`,
             name: `Player ${i + 1}`,
             color: colorKey,
-            customHex: FLOWER_THEMES[colorKey].hex
+            customHex: FLOWER_THEMES[colorKey].hex,
+            avatarUrl: ''
           };
         });
       }
@@ -473,11 +474,12 @@ const FLOWER_THEMES = {
             const fallbackKey = DEFAULT_FLOWER_ORDER[idx];
             if (typeof p === 'string') {
               return {
-                id: `p${idx + 1}`,
-                name: p || `Player ${idx + 1}`,
-                color: fallbackKey,
-                customHex: FLOWER_THEMES[fallbackKey].hex
-              };
+              id: p.id || `p${idx + 1}`,
+              name: (p.name && p.name.trim()) ? p.name.trim() : `Player ${idx + 1}`,
+              color: normColor,
+              customHex: normalizeHex(p.customHex, defaultHex),
+              avatarUrl: (typeof p.avatarUrl === 'string' && p.avatarUrl.startsWith('data:image/')) ? p.avatarUrl : ''
+            };
             }
             const normColor = normalizeFlower(p.color, idx);
             const defaultHex = normColor === 'custom'
@@ -663,6 +665,49 @@ const FLOWER_THEMES = {
         return (parts[0][0] + parts[1][0]).toUpperCase();
       }
 
+      function compressAvatarImage(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              const size = 128;
+              const canvas = document.createElement('canvas');
+              canvas.width = size;
+              canvas.height = size;
+              const ctx = canvas.getContext('2d');
+
+              // Center-crop to square
+              const minSide = Math.min(img.width, img.height);
+              const sx = (img.width - minSide) / 2;
+              const sy = (img.height - minSide) / 2;
+
+              ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+              resolve(canvas.toDataURL('image/jpeg', 0.78));
+            };
+            img.onerror = reject;
+            img.src = ev.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function renderAvatarMarkup(player, styles, sizeClasses = 'w-9 h-9 text-xs') {
+        if (player.avatarUrl && player.avatarUrl.startsWith('data:image/')) {
+          return `
+            <div style="${styles.avatarStyle}" class="${sizeClasses} rounded-full border overflow-hidden shrink-0">
+              <img src="${player.avatarUrl}" alt="${escapeHtml(player.name)}" class="w-full h-full object-cover" />
+            </div>
+          `;
+        }
+        return `
+          <div style="${styles.avatarStyle}" class="${sizeClasses} rounded-full border flex items-center justify-center font-extrabold shrink-0">
+            ${getInitials(player.name)}
+          </div>
+        `;
+      }
+
       function renderWeekHeader() {
         const sunday = addDays(currentMonday, 6);
         const thursday = addDays(currentMonday, 3);
@@ -783,9 +828,7 @@ const FLOWER_THEMES = {
 
        card.innerHTML = `
             <div class="flex items-center gap-3 min-w-0">
-              <div style="${styles.avatarStyle}" class="w-9 h-9 rounded-full border flex items-center justify-center text-xs font-extrabold shrink-0">
-                ${getInitials(player.name)}
-              </div>
+              ${renderAvatarMarkup(player, styles, 'w-9 h-9 text-xs')}
               <span style="${styles.pillStyle}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-bold border truncate max-w-[170px]">
                 <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${styles.dotHex};"></span>
                 <span class="truncate">${escapeHtml(player.name)}</span>
@@ -985,21 +1028,45 @@ const FLOWER_THEMES = {
       const modal = document.getElementById('roster-modal');
       const rosterInputs = document.getElementById('roster-inputs');
 
-    function openRosterModal() {
+    let draftAvatars = [];
+
+      function openRosterModal() {
         rosterInputs.innerHTML = '';
+        draftAvatars = state.players.map(p => p.avatarUrl || '');
+
         state.players.forEach((player, idx) => {
           const row = document.createElement('div');
           row.className = 'flex items-center gap-2 flex-wrap sm:flex-nowrap';
           const isCustom = player.color === 'custom';
+          const styles = getPlayerThemeStyles(player, idx);
+          const hasPhoto = Boolean(draftAvatars[idx]);
 
           row.innerHTML = `
-            <span class="w-5 text-xs font-bold text-slate-500 text-right shrink-0">#${idx + 1}</span>
+            <div class="relative shrink-0">
+              <label
+                title="Upload avatar photo"
+                class="roster-avatar-preview block w-9 h-9 rounded-full border overflow-hidden cursor-pointer hover:ring-2 hover:ring-indigo-400 transition"
+                style="${styles.avatarStyle}"
+              >
+                ${hasPhoto
+                  ? `<img src="${draftAvatars[idx]}" alt="" class="w-full h-full object-cover" />`
+                  : `<span class="w-full h-full flex items-center justify-center text-[11px] font-extrabold">+Pic</span>`
+                }
+                <input type="file" accept="image/*" class="roster-file-input hidden" />
+              </label>
+              <button
+                type="button"
+                title="Remove photo"
+                class="roster-clear-pic ${hasPhoto ? 'flex' : 'hidden'} absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold items-center justify-center shadow cursor-pointer"
+              >&times;</button>
+            </div>
+
             <input
               type="text"
               value="${escapeHtml(player.name)}"
               data-idx="${idx}"
               placeholder="Player ${idx + 1}"
-              class="roster-name-input flex-1 min-w-[120px] rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 text-sm text-white px-3 py-2 outline-none"
+              class="roster-name-input flex-1 min-w-[110px] rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 text-sm text-white px-3 py-2 outline-none"
             />
             <select
               data-idx="${idx}"
@@ -1022,6 +1089,40 @@ const FLOWER_THEMES = {
               />
             </div>
           `;
+
+          const fileInput = row.querySelector('.roster-file-input');
+          const previewLabel = row.querySelector('.roster-avatar-preview');
+          const clearPicBtn = row.querySelector('.roster-clear-pic');
+
+          fileInput.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            try {
+              const dataUrl = await compressAvatarImage(file);
+              draftAvatars[idx] = dataUrl;
+              previewLabel.innerHTML = `<img src="${dataUrl}" alt="" class="w-full h-full object-cover" /><input type="file" accept="image/*" class="roster-file-input hidden" />`;
+              clearPicBtn.classList.remove('hidden');
+              clearPicBtn.classList.add('flex');
+              // Re-bind file input inside replaced label
+              previewLabel.querySelector('.roster-file-input').addEventListener('change', fileInput.onchange);
+            } catch (err) {
+              console.error('Avatar upload failed:', err);
+            }
+          });
+
+          clearPicBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            draftAvatars[idx] = '';
+            clearPicBtn.classList.add('hidden');
+            clearPicBtn.classList.remove('flex');
+            const freshInput = document.createElement('input');
+            freshInput.type = 'file';
+            freshInput.accept = 'image/*';
+            freshInput.className = 'roster-file-input hidden';
+            freshInput.addEventListener('change', fileInput.onchange);
+            previewLabel.innerHTML = `<span class="w-full h-full flex items-center justify-center text-[11px] font-extrabold">+Pic</span>`;
+            previewLabel.appendChild(freshInput);
+          });
 
           const selEl = row.querySelector('.roster-color-select');
           const hexWrap = row.querySelector('.roster-hex-wrap');
@@ -1092,6 +1193,7 @@ const FLOWER_THEMES = {
           } else if (FLOWER_THEMES[norm]) {
             state.players[idx].customHex = FLOWER_THEMES[norm].hex;
           }
+          state.players[idx].avatarUrl = draftAvatars[idx] || '';
         });
 
         saveState(100);
