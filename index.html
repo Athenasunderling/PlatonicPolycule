@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlatonicPolycule — D&D & Hangout Scheduler</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b0f19;
+      color: #f1f5f9;
+    }
+    .status-transition {
+      transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .status-transition:active {
+      transform: scale(0.97);
+    }
+    select.flower-select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+      background-position: right 0.35rem center;
+      background-repeat: no-repeat;
+      background-size: 1rem 1rem;
+      padding-right: 1.45rem;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <div class="max-w-3xl mx-auto px-4 py-6 sm:py-10">
+
+    <!-- Clean Header (No d20 icon, no subheader, no yellow badge) -->
+    <header class="flex items-center justify-between gap-4 pb-6 border-b border-slate-800/80">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          PlatonicPolycule
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span id="save-indicator" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 bg-slate-900/90 border border-slate-800 px-2.5 py-1.5 rounded-lg">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          Saved locally
+        </span>
+        <button
+          id="open-roster-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-100 border border-slate-700/80 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+          </svg>
+          Edit Party
+        </button>
+      </div>
+    </header>
+
+    <!-- Week Selector -->
+    <section class="mt-6 flex items-center justify-between bg-slate-900/80 border border-slate-800/90 rounded-2xl p-2.5">
+      <button
+        id="prev-week-btn"
+        type="button"
+        aria-label="Previous week"
+        class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+
+      <div class="text-center">
+        <div id="week-range-label" class="text-sm sm:text-base font-bold text-white"></div>
+        <div id="thursday-date-label" class="text-xs text-slate-400 mt-0.5"></div>
+      </div>
+
+      <div class="flex items-center gap-1">
+        <button
+          id="today-week-btn"
+          type="button"
+          class="hidden text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-indigo-500/15 text-indigo-300 hover:bg-indigo-500/25 border border-indigo-500/30 transition cursor-pointer"
+        >
+          This Week
+        </button>
+        <button
+          id="next-week-btn"
+          type="button"
+          aria-label="Next week"
+          class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Dynamic Verdict Banner -->
+    <section id="verdict-banner" class="mt-5 rounded-2xl border p-4 sm:p-5 transition-all duration-200">
+      <div class="flex items-start sm:items-center justify-between gap-4 flex-col sm:flex-row">
+        <div class="flex items-start gap-3.5">
+          <div id="verdict-icon" class="text-2xl sm:text-3xl leading-none mt-0.5 sm:mt-0 select-none"></div>
+          <div>
+            <h2 id="verdict-title" class="text-base sm:text-lg font-extrabold tracking-tight"></h2>
+            <p id="verdict-subtitle" class="text-xs sm:text-sm mt-1 opacity-90"></p>
+          </div>
+        </div>
+        <div id="verdict-counts" class="flex items-center gap-2 text-xs font-semibold shrink-0"></div>
+      </div>
+    </section>
+
+    <!-- Primary Thursday Check-In -->
+    <section class="mt-6 bg-slate-900/75 border border-slate-800 rounded-2xl p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            Thursday Check-In
+            <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Default Session</span>
+          </h3>
+          <p class="text-xs text-slate-400 mt-0.5">Tap a card to cycle: <span class="text-slate-300 font-medium">Unanswered</span> &rarr; <span class="text-emerald-400 font-medium">Available</span> &rarr; <span class="text-rose-400 font-medium">Unavailable</span></p>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs text-slate-400">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>Unanswered</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Available</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Unavailable</span>
+        </div>
+      </div>
+
+      <div id="thursday-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- Backup Nights Matrix -->
+    <section class="mt-6 bg-slate-900/75 border border-slate-800 rounded-2xl p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-white">Backup Nights</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Tap any cell to toggle <span class="text-slate-300 font-medium">?</span> &rarr; <span class="text-emerald-400 font-medium">&#10003;</span> &rarr; <span class="text-rose-400 font-medium">&#10005;</span>. Any night with 6/6 highlights automatically.</p>
+        </div>
+        <div id="backup-highlight-pill" class="hidden text-xs font-bold px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30"></div>
+      </div>
+
+      <div class="overflow-x-auto -mx-2 px-2">
+        <table class="w-full border-collapse text-left min-w-[540px]">
+          <thead>
+            <tr id="backup-table-head" class="border-b border-slate-800 text-xs font-semibold text-slate-400"></tr>
+          </thead>
+          <tbody id="backup-table-body" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Weekly Notes & Reset -->
+    <section class="mt-6 bg-slate-900/75 border border-slate-800 rounded-2xl p-4 sm:p-6">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <label for="week-note-input" class="text-sm font-bold text-white">Session / Hangout Note</label>
+        <span class="text-xs text-slate-500">Auto-saves per week</span>
+      </div>
+      <textarea
+        id="week-note-input"
+        rows="2"
+        placeholder="e.g., Playing Commander or board games if Thursday D&D is off, or notes on backup start times..."
+        class="w-full rounded-xl bg-slate-950/90 border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-sm text-slate-100 placeholder-slate-500 p-3 outline-none transition"
+      ></textarea>
+
+      <div class="mt-4 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+        <button
+          id="reset-week-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-rose-950/60 text-slate-300 hover:text-rose-200 border border-slate-700/80 hover:border-rose-800/70 transition cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Reset Week (All Unanswered)
+        </button>
+
+        <span class="text-xs text-slate-500">PlatonicPolycule &bull; 6-Player Party Sync</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- Edit Party Modal -->
+  <div id="roster-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 class="text-lg font-bold text-white">Edit PlatonicPolycule Party</h3>
+        <button id="close-roster-btn" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-400 mt-3 mb-4">Customize each party member's name and signature flower color.</p>
+
+      <div id="roster-inputs" class="space-y-2.5"></div>
+
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button
+          id="cancel-roster-btn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          id="save-roster-btn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-950/50 transition cursor-pointer"
+        >
+          Save Party
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'platonicPolycule_v1_state';
+      const LEGACY_KEYS = ['partySync_v3', 'partySync_v2_state', 'partysync_v2_state', 'dndSchedulerState'];
+
+      const FLOWER_THEMES = {
+        lilac: {
+          label: 'Lilac',
+          dot: '#c084fc',
+          cardBorder: 'border-purple-500/45',
+          cardBg: 'bg-purple-950/15',
+          avatarBg: 'bg-purple-500/20 text-purple-200 border-purple-400/40',
+          pillBg: 'bg-purple-500/15 text-purple-200 border-purple-400/35'
+        },
+        moonflower: {
+          label: 'Moonflower',
+          dot: '#22d3ee',
+          cardBorder: 'border-cyan-500/45',
+          cardBg: 'bg-cyan-950/15',
+          avatarBg: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40',
+          pillBg: 'bg-cyan-500/15 text-cyan-200 border-cyan-400/35'
+        },
+        foxglove: {
+          label: 'Foxglove',
+          dot: '#f472b6',
+          cardBorder: 'border-pink-500/45',
+          cardBg: 'bg-pink-950/15',
+          avatarBg: 'bg-pink-500/20 text-pink-200 border-pink-400/40',
+          pillBg: 'bg-pink-500/15 text-pink-200 border-pink-400/35'
+        },
+        marigold: {
+          label: 'Marigold',
+          dot: '#fbbf24',
+          cardBorder: 'border-amber-500/45',
+          cardBg: 'bg-amber-950/15',
+          avatarBg: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
+          pillBg: 'bg-amber-500/15 text-amber-200 border-amber-400/35'
+        },
+        fern: {
+          label: 'Fern',
+          dot: '#34d399',
+          cardBorder: 'border-emerald-500/45',
+          cardBg: 'bg-emerald-950/15',
+          avatarBg: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
+          pillBg: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35'
+        },
+        bellflower: {
+          label: 'Bellflower',
+          dot: '#818cf8',
+          cardBorder: 'border-indigo-500/45',
+          cardBg: 'bg-indigo-950/15',
+          avatarBg: 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40',
+          pillBg: 'bg-indigo-500/15 text-indigo-200 border-indigo-400/35'
+        },
+        poppy: {
+          label: 'Poppy',
+          dot: '#fb7185',
+          cardBorder: 'border-rose-500/45',
+          cardBg: 'bg-rose-950/15',
+          avatarBg: 'bg-rose-500/20 text-rose-200 border-rose-400/40',
+          pillBg: 'bg-rose-500/15 text-rose-200 border-rose-400/35'
+        },
+        sage: {
+          label: 'Sage',
+          dot: '#2dd4bf',
+          cardBorder: 'border-teal-500/45',
+          cardBg: 'bg-teal-950/15',
+          avatarBg: 'bg-teal-500/20 text-teal-200 border-teal-400/40',
+          pillBg: 'bg-teal-500/15 text-teal-200 border-teal-400/35'
+        }
+      };
+
+      const LEGACY_COLOR_MAP = {
+        amethyst: 'lilac',
+        cyan: 'moonflower',
+        rose: 'foxglove',
+        amber: 'marigold',
+        emerald: 'fern',
+        indigo: 'bellflower',
+        coral: 'poppy',
+        teal: 'sage'
+      };
+
+      const DEFAULT_FLOWER_ORDER = ['lilac', 'moonflower', 'foxglove', 'marigold', 'fern', 'bellflower'];
+
+      const DAYS = [
+        { key: 'mon', short: 'Mon', offset: 0 },
+        { key: 'tue', short: 'Tue', offset: 1 },
+        { key: 'wed', short: 'Wed', offset: 2 },
+        { key: 'thu', short: 'Thu', offset: 3 },
+        { key: 'fri', short: 'Fri', offset: 4 },
+        { key: 'sat', short: 'Sat', offset: 5 },
+        { key: 'sun', short: 'Sun', offset: 6 }
+      ];
+
+      const BACKUP_DAYS = DAYS.filter(d => d.key !== 'thu');
+
+      function normalizeFlower(colorKey, fallbackIndex) {
+        if (FLOWER_THEMES[colorKey]) return colorKey;
+        if (LEGACY_COLOR_MAP[colorKey]) return LEGACY_COLOR_MAP[colorKey];
+        return DEFAULT_FLOWER_ORDER[fallbackIndex % DEFAULT_FLOWER_ORDER.length];
+      }
+
+      function normalizeStatus(val) {
+        if (val === 'available' || val === 'green') return 'available';
+        if (val === 'unavailable' || val === 'red') return 'unavailable';
+        return 'unanswered';
+      }
+
+      function cycleStatus(current) {
+        if (current === 'unanswered') return 'available';
+        if (current === 'available') return 'unavailable';
+        return 'unanswered';
+      }
+
+      function getMondayOfWeek(date) {
+        const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const day = d.getDay();
+        const diff = (day === 0 ? -6 : 1 - day);
+        d.setDate(d.getDate() + diff);
+        return d;
+      }
+
+      function addDays(date, days) {
+        const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        d.setDate(d.getDate() + days);
+        return d;
+      }
+
+      function formatWeekKey(mondayDate) {
+        const y = mondayDate.getFullYear();
+        const m = String(mondayDate.getMonth() + 1).padStart(2, '0');
+        const d = String(mondayDate.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function formatShortDate(date) {
+        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
+
+      function createDefaultPlayers() {
+        return Array.from({ length: 6 }, (_, i) => ({
+          id: `p${i + 1}`,
+          name: `Player ${i + 1}`,
+          color: DEFAULT_FLOWER_ORDER[i]
+        }));
+      }
+
+      function createEmptyWeekData(players) {
+        const availability = {};
+        players.forEach(p => {
+          availability[p.id] = {
+            mon: 'unanswered',
+            tue: 'unanswered',
+            wed: 'unanswered',
+            thu: 'unanswered',
+            fri: 'unanswered',
+            sat: 'unanswered',
+            sun: 'unanswered'
+          };
+        });
+        return { availability, note: '' };
+      }
+
+      function loadState() {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (const key of LEGACY_KEYS) {
+            const legacyRaw = localStorage.getItem(key);
+            if (legacyRaw) {
+              raw = legacyRaw;
+              break;
+            }
+          }
+        }
+
+        let parsed = null;
+        if (raw) {
+          try {
+            parsed = JSON.parse(raw);
+          } catch (_) {
+            parsed = null;
+          }
+        }
+
+        let players = createDefaultPlayers();
+        if (parsed && Array.isArray(parsed.players) && parsed.players.length === 6) {
+          players = parsed.players.map((p, idx) => {
+            if (typeof p === 'string') {
+              return { id: `p${idx + 1}`, name: p || `Player ${idx + 1}`, color: DEFAULT_FLOWER_ORDER[idx] };
+            }
+            return {
+              id: p.id || `p${idx + 1}`,
+              name: (p.name && p.name.trim()) ? p.name.trim() : `Player ${idx + 1}`,
+              color: normalizeFlower(p.color, idx)
+            };
+          });
+        }
+
+        const weeks = {};
+        if (parsed && parsed.weeks && typeof parsed.weeks === 'object') {
+          Object.keys(parsed.weeks).forEach(wk => {
+            const srcWeek = parsed.weeks[wk] || {};
+            const cleanWeek = createEmptyWeekData(players);
+            cleanWeek.note = typeof srcWeek.note === 'string' ? srcWeek.note : '';
+            const srcAvail = srcWeek.availability || srcWeek.days || {};
+
+            players.forEach((p, idx) => {
+              const playerRecord = srcAvail[p.id] || srcAvail[idx] || {};
+              DAYS.forEach(d => {
+                cleanWeek.availability[p.id][d.key] = normalizeStatus(playerRecord[d.key]);
+              });
+            });
+            weeks[wk] = cleanWeek;
+          });
+        }
+
+        return { players, weeks };
+      }
+
+      let state = loadState();
+      const baseMonday = getMondayOfWeek(new Date());
+      let currentMonday = new Date(baseMonday);
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const indicator = document.getElementById('save-indicator');
+        if (indicator) {
+          indicator.classList.remove('opacity-70');
+        }
+      }
+
+      function ensureCurrentWeek() {
+        const wk = formatWeekKey(currentMonday);
+        if (!state.weeks[wk]) {
+          state.weeks[wk] = createEmptyWeekData(state.players);
+        } else {
+          state.players.forEach(p => {
+            if (!state.weeks[wk].availability[p.id]) {
+              state.weeks[wk].availability[p.id] = {
+                mon: 'unanswered', tue: 'unanswered', wed: 'unanswered',
+                thu: 'unanswered', fri: 'unanswered', sat: 'unanswered', sun: 'unanswered'
+              };
+            }
+          });
+        }
+        return state.weeks[wk];
+      }
+
+      function getInitials(name) {
+        const parts = name.trim().split(/\s+/);
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+      }
+
+      function renderWeekHeader() {
+        const sunday = addDays(currentMonday, 6);
+        const thursday = addDays(currentMonday, 3);
+        document.getElementById('week-range-label').textContent =
+          `Week of ${formatShortDate(currentMonday)} – ${formatShortDate(sunday)}`;
+        document.getElementById('thursday-date-label').textContent =
+          `Default Session: Thursday, ${thursday.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`;
+
+        const isCurrentWeek = formatWeekKey(currentMonday) === formatWeekKey(baseMonday);
+        const todayBtn = document.getElementById('today-week-btn');
+        if (isCurrentWeek) {
+          todayBtn.classList.add('hidden');
+        } else {
+          todayBtn.classList.remove('hidden');
+        }
+      }
+
+      function renderVerdictBanner(weekData) {
+        const banner = document.getElementById('verdict-banner');
+        const iconEl = document.getElementById('verdict-icon');
+        const titleEl = document.getElementById('verdict-title');
+        const subEl = document.getElementById('verdict-subtitle');
+        const countsEl = document.getElementById('verdict-counts');
+
+        let thuAvailable = 0;
+        let thuUnavailable = 0;
+        let thuUnanswered = 0;
+
+        state.players.forEach(p => {
+          const st = weekData.availability[p.id].thu;
+          if (st === 'available') thuAvailable++;
+          else if (st === 'unavailable') thuUnavailable++;
+          else thuUnanswered++;
+        });
+
+        const winningBackups = BACKUP_DAYS.filter(d =>
+          state.players.every(p => weekData.availability[p.id][d.key] === 'available')
+        );
+
+        banner.className = 'mt-5 rounded-2xl border p-4 sm:p-5 transition-all duration-200';
+
+        if (thuAvailable === 6) {
+          banner.classList.add('bg-emerald-950/40', 'border-emerald-500/50', 'text-emerald-100');
+          iconEl.textContent = '⚔️';
+          titleEl.textContent = 'D&D IS ON FOR THURSDAY! (6/6 Ready)';
+          subEl.textContent = 'Full party confirmed for Thursday night.';
+        } else if (winningBackups.length > 0) {
+          const dayNames = winningBackups.map(d => d.short).join(' or ');
+          banner.classList.add('bg-amber-950/35', 'border-amber-500/50', 'text-amber-100');
+          iconEl.textContent = '✨';
+          titleEl.textContent = `Backup D&D Night Found: ${dayNames}!`;
+          subEl.textContent = `Thursday isn't 6/6, but all 6 party members are green on ${dayNames}.`;
+        } else if (thuUnavailable > 0) {
+          banner.classList.add('bg-rose-950/35', 'border-rose-500/45', 'text-rose-100');
+          iconEl.textContent = '🍻';
+          titleEl.textContent = 'Thursday Hangout Night (Not Enough for D&D)';
+          subEl.textContent = `${thuUnavailable} unavailable for Thursday D&D — check backup nights below or keep Thursday for hanging out.`;
+        } else {
+          const answered = 6 - thuUnanswered;
+          banner.classList.add('bg-slate-900/90', 'border-slate-700/80', 'text-slate-100');
+          iconEl.textContent = '⏳';
+          titleEl.textContent = `Waiting on Party Check-Ins (${answered}/6 Answered)`;
+          subEl.textContent = 'Everyone starts Unanswered (gray). Tap your card below to check in for Thursday.';
+        }
+
+        countsEl.innerHTML = `
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${thuAvailable} Green</span>
+          <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30">${thuUnavailable} Red</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">${thuUnanswered} ?</span>
+        `;
+      }
+
+      function getStatusBadgeMarkup(status) {
+        if (status === 'available') {
+          return `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Available
+            </span>
+          `;
+        }
+        if (status === 'unavailable') {
+          return `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 shrink-0">
+              <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+              Unavailable
+            </span>
+          `;
+        }
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800/90 text-slate-300 border border-slate-700 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+            Unanswered
+          </span>
+        `;
+      }
+
+      function renderThursdayGrid(weekData) {
+        const grid = document.getElementById('thursday-grid');
+        grid.innerHTML = '';
+
+        state.players.forEach((player, idx) => {
+          const status = weekData.availability[player.id].thu;
+          const theme = FLOWER_THEMES[player.color] || FLOWER_THEMES[DEFAULT_FLOWER_ORDER[idx]];
+
+          const card = document.createElement('div');
+          card.setAttribute('role', 'button');
+          card.setAttribute('tabindex', '0');
+          card.className = `status-transition flex items-center justify-between gap-3 p-3.5 rounded-xl border ${theme.cardBorder} ${theme.cardBg} hover:brightness-110 cursor-pointer select-none`;
+
+          const flowerOptions = Object.entries(FLOWER_THEMES).map(([key, item]) =>
+            `<option value="${key}" ${player.color === key ? 'selected' : ''}>${item.label}</option>`
+          ).join('');
+
+          card.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-full border flex items-center justify-center text-xs font-extrabold shrink-0 ${theme.avatarBg}">
+                ${getInitials(player.name)}
+              </div>
+              <div class="min-w-0 flex flex-col gap-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-bold border truncate max-w-[140px] ${theme.pillBg}">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${theme.dot};"></span>
+                    <span class="truncate">${escapeHtml(player.name)}</span>
+                  </span>
+                  <select
+                    aria-label="Choose flower color for ${escapeHtml(player.name)}"
+                    data-player-id="${player.id}"
+                    class="flower-select text-[11px] font-medium bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700/90 rounded-lg pl-2 py-0.5 outline-none focus:border-indigo-400 cursor-pointer"
+                  >
+                    ${flowerOptions}
+                  </select>
+                </div>
+              </div>
+            </div>
+            ${getStatusBadgeMarkup(status)}
+          `;
+
+          const selectEl = card.querySelector('select.flower-select');
+          selectEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+          });
+          selectEl.addEventListener('keydown', (e) => {
+            e.stopPropagation();
+          });
+          selectEl.addEventListener('change', (e) => {
+            e.stopPropagation();
+            player.color = e.target.value;
+            saveState();
+            renderAll();
+          });
+
+          const toggleThursday = () => {
+            weekData.availability[player.id].thu = cycleStatus(weekData.availability[player.id].thu);
+            saveState();
+            renderAll();
+          };
+
+          card.addEventListener('click', toggleThursday);
+          card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              toggleThursday();
+            }
+          });
+
+          grid.appendChild(card);
+        });
+      }
+
+      function renderBackupTable(weekData) {
+        const thead = document.getElementById('backup-table-head');
+        const tbody = document.getElementById('backup-table-body');
+        const highlightPill = document.getElementById('backup-highlight-pill');
+
+        const dayTotals = {};
+        const fullDays = [];
+
+        BACKUP_DAYS.forEach(d => {
+          let greenCount = 0;
+          state.players.forEach(p => {
+            if (weekData.availability[p.id][d.key] === 'available') greenCount++;
+          });
+          dayTotals[d.key] = greenCount;
+          if (greenCount === 6) fullDays.push(d.short);
+        });
+
+        if (fullDays.length > 0) {
+          highlightPill.textContent = `✨ 6/6 Ready: ${fullDays.join(', ')}`;
+          highlightPill.classList.remove('hidden');
+        } else {
+          highlightPill.classList.add('hidden');
+        }
+
+        thead.innerHTML = `
+          <th class="py-2.5 pr-3 font-semibold text-slate-400">Party Member</th>
+          ${BACKUP_DAYS.map(d => {
+            const dateObj = addDays(currentMonday, d.offset);
+            const isFull = dayTotals[d.key] === 6;
+            return `
+              <th class="py-2.5 px-1.5 text-center ${isFull ? 'text-amber-300' : 'text-slate-300'}">
+                <div class="font-bold">${d.short}</div>
+                <div class="text-[11px] font-normal text-slate-500">${dateObj.getMonth() + 1}/${dateObj.getDate()}</div>
+              </th>
+            `;
+          }).join('')}
+        `;
+
+        tbody.innerHTML = '';
+
+        state.players.forEach((player, idx) => {
+          const theme = FLOWER_THEMES[player.color] || FLOWER_THEMES[DEFAULT_FLOWER_ORDER[idx]];
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-800/30 transition';
+
+          const nameCell = document.createElement('td');
+          nameCell.className = 'py-2.5 pr-3';
+          nameCell.innerHTML = `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${theme.pillBg}">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${theme.dot};"></span>
+              <span class="truncate max-w-[110px]">${escapeHtml(player.name)}</span>
+            </span>
+          `;
+          tr.appendChild(nameCell);
+
+          BACKUP_DAYS.forEach(d => {
+            const st = weekData.availability[player.id][d.key];
+            const isFull = dayTotals[d.key] === 6;
+            const td = document.createElement('td');
+            td.className = `py-2 px-1.5 text-center ${isFull ? 'bg-amber-500/5' : ''}`;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('aria-label', `${player.name} on ${d.short}: ${st}`);
+            btn.className = 'status-transition w-10 h-9 rounded-lg border text-xs font-extrabold inline-flex items-center justify-center cursor-pointer ';
+
+            if (st === 'available') {
+              btn.className += 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45 hover:bg-emerald-500/30';
+              btn.textContent = '✓';
+            } else if (st === 'unavailable') {
+              btn.className += 'bg-rose-500/20 text-rose-300 border-rose-500/45 hover:bg-rose-500/30';
+              btn.textContent = '✕';
+            } else {
+              btn.className += 'bg-slate-800/80 text-slate-400 border-slate-700/80 hover:bg-slate-700/80';
+              btn.textContent = '?';
+            }
+
+            btn.addEventListener('click', () => {
+              weekData.availability[player.id][d.key] = cycleStatus(weekData.availability[player.id][d.key]);
+              saveState();
+              renderAll();
+            });
+
+            td.appendChild(btn);
+            tr.appendChild(td);
+          });
+
+          tbody.appendChild(tr);
+        });
+
+        // Summary Row
+        const summaryTr = document.createElement('tr');
+        summaryTr.className = 'border-t border-slate-800 bg-slate-950/40';
+        summaryTr.innerHTML = `
+          <td class="py-2.5 pr-3 text-xs font-bold text-slate-400">Ready Count</td>
+          ${BACKUP_DAYS.map(d => {
+            const count = dayTotals[d.key];
+            const isFull = count === 6;
+            return `
+              <td class="py-2.5 px-1.5 text-center">
+                <span class="inline-block px-2 py-0.5 rounded-md text-xs font-extrabold ${
+                  isFull
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                    : 'text-slate-400'
+                }">
+                  ${count}/6
+                </span>
+              </td>
+            `;
+          }).join('')}
+        `;
+        tbody.appendChild(summaryTr);
+      }
+
+      function renderNotes(weekData) {
+        const noteInput = document.getElementById('week-note-input');
+        if (noteInput.value !== weekData.note) {
+          noteInput.value = weekData.note || '';
+        }
+      }
+
+      function renderAll() {
+        const weekData = ensureCurrentWeek();
+        renderWeekHeader();
+        renderVerdictBanner(weekData);
+        renderThursdayGrid(weekData);
+        renderBackupTable(weekData);
+        renderNotes(weekData);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // Navigation Events
+      document.getElementById('prev-week-btn').addEventListener('click', () => {
+        currentMonday = addDays(currentMonday, -7);
+        renderAll();
+      });
+
+      document.getElementById('next-week-btn').addEventListener('click', () => {
+        currentMonday = addDays(currentMonday, 7);
+        renderAll();
+      });
+
+      document.getElementById('today-week-btn').addEventListener('click', () => {
+        currentMonday = new Date(baseMonday);
+        renderAll();
+      });
+
+      // Note Input
+      document.getElementById('week-note-input').addEventListener('input', (e) => {
+        const weekData = ensureCurrentWeek();
+        weekData.note = e.target.value;
+        saveState();
+      });
+
+      // Reset Week
+      document.getElementById('reset-week-btn').addEventListener('click', () => {
+        const wk = formatWeekKey(currentMonday);
+        state.weeks[wk] = createEmptyWeekData(state.players);
+        saveState();
+        renderAll();
+      });
+
+      // Edit Party Modal
+      const modal = document.getElementById('roster-modal');
+      const rosterInputs = document.getElementById('roster-inputs');
+
+      function openRosterModal() {
+        rosterInputs.innerHTML = '';
+        state.players.forEach((player, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2.5';
+
+          const flowerOptions = Object.entries(FLOWER_THEMES).map(([key, item]) =>
+            `<option value="${key}" ${player.color === key ? 'selected' : ''}>${item.label}</option>`
+          ).join('');
+
+          row.innerHTML = `
+            <span class="w-6 text-xs font-bold text-slate-500 text-right">#${idx + 1}</span>
+            <input
+              type="text"
+              value="${escapeHtml(player.name)}"
+              data-idx="${idx}"
+              placeholder="Player ${idx + 1}"
+              class="roster-name-input flex-1 rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 text-sm text-white px-3 py-2 outline-none"
+            />
+            <select
+              data-idx="${idx}"
+              class="roster-color-select flower-select rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 text-xs font-semibold text-slate-200 pl-3 py-2.5 outline-none cursor-pointer"
+            >
+              ${flowerOptions}
+            </select>
+          `;
+          rosterInputs.appendChild(row);
+        });
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeRosterModal() {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      document.getElementById('open-roster-btn').addEventListener('click', openRosterModal);
+      document.getElementById('close-roster-btn').addEventListener('click', closeRosterModal);
+      document.getElementById('cancel-roster-btn').addEventListener('click', closeRosterModal);
+
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeRosterModal();
+      });
+
+      document.getElementById('save-roster-btn').addEventListener('click', () => {
+        const nameInputs = rosterInputs.querySelectorAll('.roster-name-input');
+        const colorSelects = rosterInputs.querySelectorAll('.roster-color-select');
+
+        nameInputs.forEach((input, idx) => {
+          const val = input.value.trim();
+          state.players[idx].name = val || `Player ${idx + 1}`;
+        });
+
+        colorSelects.forEach((sel, idx) => {
+          state.players[idx].color = normalizeFlower(sel.value, idx);
+        });
+
+        saveState();
+        closeRosterModal();
+        renderAll();
+      });
+
+      // Initial render
+      saveState();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
