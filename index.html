@@ -774,7 +774,6 @@ const FLOWER_THEMES = {
         state.players.forEach((player, idx) => {
           const status = weekData.availability[player.id].thu;
           const styles = getPlayerThemeStyles(player, idx);
-          const isCustom = player.color === 'custom';
 
           const card = document.createElement('div');
           card.setAttribute('role', 'button');
@@ -782,97 +781,18 @@ const FLOWER_THEMES = {
           card.setAttribute('style', styles.cardStyle);
           card.className = 'status-transition flex items-center justify-between gap-2.5 p-3.5 rounded-xl border hover:brightness-110 cursor-pointer select-none';
 
-          card.innerHTML = `
-            <div class="flex items-center gap-2.5 min-w-0">
+       card.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
               <div style="${styles.avatarStyle}" class="w-9 h-9 rounded-full border flex items-center justify-center text-xs font-extrabold shrink-0">
                 ${getInitials(player.name)}
               </div>
-              <div class="min-w-0 flex flex-col gap-1.5">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span style="${styles.pillStyle}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-bold border truncate max-w-[140px]">
-                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${styles.dotHex};"></span>
-                    <span class="truncate">${escapeHtml(player.name)}</span>
-                  </span>
-                  <select
-                    aria-label="Choose color theme for ${escapeHtml(player.name)}"
-                    data-player-id="${player.id}"
-                    class="flower-select text-[11px] font-medium bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700/90 rounded-lg pl-2 py-0.5 outline-none focus:border-indigo-400 cursor-pointer"
-                  >
-                    ${buildDropdownOptions(player.color)}
-                  </select>
-                </div>
-                ${isCustom ? `
-                  <div class="custom-hex-row flex items-center gap-1.5">
-                    <input
-                      type="color"
-                      value="${escapeHtml(player.customHex)}"
-                      aria-label="Pick color swatch for ${escapeHtml(player.name)}"
-                      class="hex-swatch w-5 h-5 cursor-pointer shrink-0"
-                    />
-                    <input
-                      type="text"
-                      maxlength="7"
-                      value="${escapeHtml(player.customHex)}"
-                      placeholder="#c084fc"
-                      aria-label="Hex color code for ${escapeHtml(player.name)}"
-                      class="hex-text-input w-20 text-[11px] font-mono uppercase bg-slate-950/90 text-slate-200 border border-slate-700 focus:border-indigo-400 rounded-md px-1.5 py-0.5 outline-none"
-                    />
-                  </div>
-                ` : ''}
-              </div>
+              <span style="${styles.pillStyle}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-bold border truncate max-w-[170px]">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${styles.dotHex};"></span>
+                <span class="truncate">${escapeHtml(player.name)}</span>
+              </span>
             </div>
             ${getStatusBadgeMarkup(status)}
           `;
-
-          const selectEl = card.querySelector('select.flower-select');
-          selectEl.addEventListener('click', (e) => e.stopPropagation());
-          selectEl.addEventListener('keydown', (e) => e.stopPropagation());
-          selectEl.addEventListener('change', (e) => {
-            e.stopPropagation();
-            const val = e.target.value;
-            player.color = val;
-            if (val !== 'custom' && FLOWER_THEMES[val]) {
-              player.customHex = FLOWER_THEMES[val].hex;
-            }
-            saveState();
-            renderAll();
-          });
-
-          if (isCustom) {
-            const hexRow = card.querySelector('.custom-hex-row');
-            const swatchInput = card.querySelector('.hex-swatch');
-            const hexTextInput = card.querySelector('.hex-text-input');
-
-            hexRow.addEventListener('click', (e) => e.stopPropagation());
-            hexRow.addEventListener('keydown', (e) => e.stopPropagation());
-
-            swatchInput.addEventListener('input', (e) => {
-              e.stopPropagation();
-              player.customHex = normalizeHex(e.target.value, player.customHex);
-              hexTextInput.value = player.customHex;
-              saveState(400);
-              renderAll();
-            });
-
-            hexTextInput.addEventListener('input', (e) => {
-              e.stopPropagation();
-              const raw = e.target.value.trim();
-              const withHash = raw.startsWith('#') ? raw : '#' + raw;
-              if (/^#[0-9a-fA-F]{6}$/.test(withHash)) {
-                player.customHex = withHash.toLowerCase();
-                swatchInput.value = player.customHex;
-                saveState(400);
-                renderAll();
-              }
-            });
-
-            hexTextInput.addEventListener('blur', (e) => {
-              e.stopPropagation();
-              player.customHex = normalizeHex(e.target.value, player.customHex);
-              saveState(150);
-              renderAll();
-            });
-          }
 
           const toggleThursday = () => {
             weekData.availability[player.id].thu = cycleStatus(weekData.availability[player.id].thu);
