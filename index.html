@@ -33,7 +33,7 @@
 <body class="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
   <div class="max-w-3xl mx-auto px-4 py-6 sm:py-10">
 
-    <!-- Clean Header (No d20 icon, no subheader, no yellow badge) -->
+    <!-- Clean Header -->
     <header class="flex items-center justify-between gap-4 pb-6 border-b border-slate-800/80">
       <div>
         <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
@@ -41,11 +41,28 @@
         </h1>
       </div>
 
-      <div class="flex items-center gap-3">
-        <span id="save-indicator" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 bg-slate-900/90 border border-slate-800 px-2.5 py-1.5 rounded-lg">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          Saved locally
-        </span>
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <button
+          id="sync-status-btn"
+          type="button"
+          title="Configure or refresh Google Sheets sync"
+          class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 bg-slate-900/90 hover:bg-slate-800 border border-slate-800 px-2.5 py-1.5 rounded-lg transition cursor-pointer"
+        >
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="sync-label">Local Only</span>
+        </button>
+
+        <button
+          id="refresh-sync-btn"
+          type="button"
+          title="Refresh from Google Sheet"
+          class="hidden p-2 rounded-xl text-slate-400 hover:text-white bg-slate-900/90 hover:bg-slate-800 border border-slate-800 transition cursor-pointer"
+        >
+          <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
         <button
           id="open-roster-btn"
           type="button"
@@ -218,10 +235,70 @@
     </div>
   </div>
 
+  <!-- Google Sheets Sync Config Modal -->
+  <div id="sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 class="text-lg font-bold text-white">Google Sheets Live Sync</h3>
+        <button id="close-sync-btn" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-400 mt-3 leading-relaxed">
+        Paste your deployed Google Apps Script Web App URL (<code class="text-indigo-300">https://script.google.com/macros/s/.../exec</code>) so all 6 party members sync automatically.
+      </p>
+
+      <div class="mt-4">
+        <label for="script-url-input" class="block text-xs font-semibold text-slate-300 mb-1.5">Web App URL</label>
+        <input
+          id="script-url-input"
+          type="url"
+          placeholder="https://script.google.com/macros/s/.../exec"
+          class="w-full rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 text-xs text-white px-3 py-2.5 outline-none"
+        />
+      </div>
+
+      <div class="mt-6 flex items-center justify-between gap-2">
+        <button
+          id="clear-sync-btn"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-300 hover:bg-rose-950/50 transition cursor-pointer"
+        >
+          Disconnect
+        </button>
+        <div class="flex items-center gap-2">
+          <button
+            id="cancel-sync-btn"
+            type="button"
+            class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            id="save-sync-btn"
+            type="button"
+            class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-950/50 transition cursor-pointer"
+          >
+            Save &amp; Sync
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
+      // Optional: Paste your Google Apps Script Web App URL directly between the quotes below
+      // so everyone who opens the GitHub Pages link is automatically connected without pasting it:
+      const HARDCODED_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyF8dFUhSSrqqv2HcEtHvaNWioxpODRhBWz904Ag0hCMOQnxiBIlr-gasAdxu0u6R5B/exec";
+
       const STORAGE_KEY = 'platonicPolycule_v1_state';
+      const URL_STORAGE_KEY = 'platonicPolycule_script_url';
       const LEGACY_KEYS = ['partySync_v3', 'partySync_v2_state', 'partysync_v2_state', 'dndSchedulerState'];
+      const POLL_INTERVAL_MS = 15000;
 
       const FLOWER_THEMES = {
         lilac: {
@@ -315,6 +392,13 @@
 
       const BACKUP_DAYS = DAYS.filter(d => d.key !== 'thu');
 
+      function getScriptUrl() {
+        if (HARDCODED_SCRIPT_URL && HARDCODED_SCRIPT_URL.trim()) {
+          return HARDCODED_SCRIPT_URL.trim();
+        }
+        return (localStorage.getItem(URL_STORAGE_KEY) || '').trim();
+      }
+
       function normalizeFlower(colorKey, fallbackIndex) {
         if (FLOWER_THEMES[colorKey]) return colorKey;
         if (LEGACY_COLOR_MAP[colorKey]) return LEGACY_COLOR_MAP[colorKey];
@@ -382,27 +466,7 @@
         return { availability, note: '' };
       }
 
-      function loadState() {
-        let raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          for (const key of LEGACY_KEYS) {
-            const legacyRaw = localStorage.getItem(key);
-            if (legacyRaw) {
-              raw = legacyRaw;
-              break;
-            }
-          }
-        }
-
-        let parsed = null;
-        if (raw) {
-          try {
-            parsed = JSON.parse(raw);
-          } catch (_) {
-            parsed = null;
-          }
-        }
-
+      function sanitizeStateObject(parsed) {
         let players = createDefaultPlayers();
         if (parsed && Array.isArray(parsed.players) && parsed.players.length === 6) {
           players = parsed.players.map((p, idx) => {
@@ -435,18 +499,143 @@
           });
         }
 
-        return { players, weeks };
+        return {
+          players,
+          weeks,
+          updatedAt: typeof (parsed && parsed.updatedAt) === 'number' ? parsed.updatedAt : 0
+        };
       }
 
-      let state = loadState();
+      function loadLocalState() {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (const key of LEGACY_KEYS) {
+            const legacyRaw = localStorage.getItem(key);
+            if (legacyRaw) {
+              raw = legacyRaw;
+              break;
+            }
+          }
+        }
+
+        let parsed = null;
+        if (raw) {
+          try {
+            parsed = JSON.parse(raw);
+          } catch (_) {
+            parsed = null;
+          }
+        }
+        return sanitizeStateObject(parsed);
+      }
+
+      let state = loadLocalState();
       const baseMonday = getMondayOfWeek(new Date());
       let currentMonday = new Date(baseMonday);
+      let isSyncing = false;
+      let pushTimeout = null;
 
-      function saveState() {
+      function setSyncBadge(mode) {
+        const dot = document.getElementById('sync-dot');
+        const label = document.getElementById('sync-label');
+        const refreshBtn = document.getElementById('refresh-sync-btn');
+        const url = getScriptUrl();
+
+        if (!url) {
+          dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+          label.textContent = 'Setup Sync';
+          refreshBtn.classList.add('hidden');
+          return;
+        }
+
+        refreshBtn.classList.remove('hidden');
+
+        if (mode === 'syncing') {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          label.textContent = 'Syncing...';
+        } else if (mode === 'error') {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+          label.textContent = 'Sync Error';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          label.textContent = 'Live Synced';
+        }
+      }
+
+      async function pullFromCloud(silent = false) {
+        const url = getScriptUrl();
+        if (!url) {
+          setSyncBadge('local');
+          return;
+        }
+        if (isSyncing) return;
+
+        isSyncing = true;
+        if (!silent) setSyncBadge('syncing');
+
+        try {
+          const res = await fetch(url, { method: 'GET' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const remoteRaw = await res.json();
+
+          if (remoteRaw && remoteRaw.players && Array.isArray(remoteRaw.players) && remoteRaw.players.length === 6) {
+            const remoteClean = sanitizeStateObject(remoteRaw);
+            // Apply remote state if newer or if local has never synced
+            if (!state.updatedAt || remoteClean.updatedAt >= state.updatedAt) {
+              state = remoteClean;
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              renderAll();
+            }
+          } else if (state.updatedAt > 0) {
+            // Sheet is empty; seed it with our current local state
+            await pushToCloud();
+          }
+
+          setSyncBadge('synced');
+        } catch (err) {
+          console.error('Cloud pull error:', err);
+          setSyncBadge('error');
+        } finally {
+          isSyncing = false;
+        }
+      }
+
+      async function pushToCloud() {
+        const url = getScriptUrl();
+        if (!url) {
+          setSyncBadge('local');
+          return;
+        }
+
+        setSyncBadge('syncing');
+        try {
+          // Use text/plain to avoid CORS preflight issues with Google Apps Script Web Apps
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(state)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (data && data.ok === false) throw new Error(data.error || 'Apps Script error');
+          setSyncBadge('synced');
+        } catch (err) {
+          console.error('Cloud push error:', err);
+          setSyncBadge('error');
+        }
+      }
+
+      function saveState(debounceMs = 250) {
+        state.updatedAt = Date.now();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        const indicator = document.getElementById('save-indicator');
-        if (indicator) {
-          indicator.classList.remove('opacity-70');
+
+        if (getScriptUrl()) {
+          clearTimeout(pushTimeout);
+          pushTimeout = setTimeout(() => {
+            pushToCloud();
+          }, debounceMs);
+        } else {
+          setSyncBadge('local');
         }
       }
 
@@ -612,12 +801,8 @@
           `;
 
           const selectEl = card.querySelector('select.flower-select');
-          selectEl.addEventListener('click', (e) => {
-            e.stopPropagation();
-          });
-          selectEl.addEventListener('keydown', (e) => {
-            e.stopPropagation();
-          });
+          selectEl.addEventListener('click', (e) => e.stopPropagation());
+          selectEl.addEventListener('keydown', (e) => e.stopPropagation());
           selectEl.addEventListener('change', (e) => {
             e.stopPropagation();
             player.color = e.target.value;
@@ -733,7 +918,6 @@
           tbody.appendChild(tr);
         });
 
-        // Summary Row
         const summaryTr = document.createElement('tr');
         summaryTr.className = 'border-t border-slate-800 bg-slate-950/40';
         summaryTr.innerHTML = `
@@ -759,7 +943,7 @@
 
       function renderNotes(weekData) {
         const noteInput = document.getElementById('week-note-input');
-        if (noteInput.value !== weekData.note) {
+        if (document.activeElement !== noteInput && noteInput.value !== weekData.note) {
           noteInput.value = weekData.note || '';
         }
       }
@@ -798,18 +982,18 @@
         renderAll();
       });
 
-      // Note Input
+      // Note Input (longer debounce while typing)
       document.getElementById('week-note-input').addEventListener('input', (e) => {
         const weekData = ensureCurrentWeek();
         weekData.note = e.target.value;
-        saveState();
+        saveState(900);
       });
 
       // Reset Week
       document.getElementById('reset-week-btn').addEventListener('click', () => {
         const wk = formatWeekKey(currentMonday);
         state.weeks[wk] = createEmptyWeekData(state.players);
-        saveState();
+        saveState(100);
         renderAll();
       });
 
@@ -876,14 +1060,69 @@
           state.players[idx].color = normalizeFlower(sel.value, idx);
         });
 
-        saveState();
+        saveState(100);
         closeRosterModal();
         renderAll();
       });
 
-      // Initial render
-      saveState();
+      // Sync Modal Events
+      const syncModal = document.getElementById('sync-modal');
+      const scriptUrlInput = document.getElementById('script-url-input');
+
+      function openSyncModal() {
+        scriptUrlInput.value = getScriptUrl();
+        syncModal.classList.remove('hidden');
+        syncModal.classList.add('flex');
+      }
+
+      function closeSyncModal() {
+        syncModal.classList.add('hidden');
+        syncModal.classList.remove('flex');
+      }
+
+      document.getElementById('sync-status-btn').addEventListener('click', openSyncModal);
+      document.getElementById('close-sync-btn').addEventListener('click', closeSyncModal);
+      document.getElementById('cancel-sync-btn').addEventListener('click', closeSyncModal);
+      syncModal.addEventListener('click', (e) => {
+        if (e.target === syncModal) closeSyncModal();
+      });
+
+      document.getElementById('save-sync-btn').addEventListener('click', async () => {
+        const val = scriptUrlInput.value.trim();
+        if (val) {
+          localStorage.setItem(URL_STORAGE_KEY, val);
+          closeSyncModal();
+          await pullFromCloud(false);
+        } else {
+          localStorage.removeItem(URL_STORAGE_KEY);
+          closeSyncModal();
+          setSyncBadge('local');
+        }
+      });
+
+      document.getElementById('clear-sync-btn').addEventListener('click', () => {
+        localStorage.removeItem(URL_STORAGE_KEY);
+        scriptUrlInput.value = '';
+        closeSyncModal();
+        setSyncBadge('local');
+      });
+
+      document.getElementById('refresh-sync-btn').addEventListener('click', () => {
+        pullFromCloud(false);
+      });
+
+      // Initial render & background cloud sync
       renderAll();
+      setSyncBadge(getScriptUrl() ? 'syncing' : 'local');
+      if (getScriptUrl()) {
+        pullFromCloud(false);
+      }
+
+      setInterval(() => {
+        if (getScriptUrl() && !document.hidden) {
+          pullFromCloud(true);
+        }
+      }, POLL_INTERVAL_MS);
     })();
   </script>
 </body>
