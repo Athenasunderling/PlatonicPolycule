@@ -28,6 +28,19 @@
       -moz-appearance: none;
       appearance: none;
     }
+    input[type="color"].hex-swatch {
+      -webkit-appearance: none;
+      border: none;
+      padding: 0;
+      background: transparent;
+    }
+    input[type="color"].hex-swatch::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"].hex-swatch::-webkit-color-swatch {
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 0.375rem;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
@@ -200,9 +213,9 @@
     </section>
   </div>
 
-  <!-- Edit Party Modal -->
+<!-- Edit Party Modal -->
   <div id="roster-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl">
       <div class="flex items-center justify-between pb-3 border-b border-slate-800">
         <h3 class="text-lg font-bold text-white">Edit PlatonicPolycule Party</h3>
         <button id="close-roster-btn" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer">
@@ -212,9 +225,9 @@
         </button>
       </div>
 
-      <p class="text-xs text-slate-400 mt-3 mb-4">Customize each party member's name and signature flower color.</p>
+      <p class="text-xs text-slate-400 mt-3 mb-4">Customize player profile.</p>
 
-      <div id="roster-inputs" class="space-y-2.5"></div>
+      <div id="roster-inputs" class="space-y-3"></div>
 
       <div class="mt-6 flex items-center justify-end gap-2.5">
         <button
@@ -297,87 +310,20 @@
 
       const STORAGE_KEY = 'platonicPolycule_v1_state';
       const URL_STORAGE_KEY = 'platonicPolycule_script_url';
-      const LEGACY_KEYS = ['partySync_v3', 'partySync_v2_state', 'partysync_v2_state', 'dndSchedulerState'];
       const POLL_INTERVAL_MS = 15000;
 
-      const FLOWER_THEMES = {
-        lilac: {
-          label: 'Lilac',
-          dot: '#c084fc',
-          cardBorder: 'border-purple-500/45',
-          cardBg: 'bg-purple-950/15',
-          avatarBg: 'bg-purple-500/20 text-purple-200 border-purple-400/40',
-          pillBg: 'bg-purple-500/15 text-purple-200 border-purple-400/35'
-        },
-        moonflower: {
-          label: 'Moonflower',
-          dot: '#22d3ee',
-          cardBorder: 'border-cyan-500/45',
-          cardBg: 'bg-cyan-950/15',
-          avatarBg: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40',
-          pillBg: 'bg-cyan-500/15 text-cyan-200 border-cyan-400/35'
-        },
-        foxglove: {
-          label: 'Foxglove',
-          dot: '#f472b6',
-          cardBorder: 'border-pink-500/45',
-          cardBg: 'bg-pink-950/15',
-          avatarBg: 'bg-pink-500/20 text-pink-200 border-pink-400/40',
-          pillBg: 'bg-pink-500/15 text-pink-200 border-pink-400/35'
-        },
-        marigold: {
-          label: 'Marigold',
-          dot: '#fbbf24',
-          cardBorder: 'border-amber-500/45',
-          cardBg: 'bg-amber-950/15',
-          avatarBg: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
-          pillBg: 'bg-amber-500/15 text-amber-200 border-amber-400/35'
-        },
-        fern: {
-          label: 'Fern',
-          dot: '#34d399',
-          cardBorder: 'border-emerald-500/45',
-          cardBg: 'bg-emerald-950/15',
-          avatarBg: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
-          pillBg: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35'
-        },
-        bellflower: {
-          label: 'Bellflower',
-          dot: '#818cf8',
-          cardBorder: 'border-indigo-500/45',
-          cardBg: 'bg-indigo-950/15',
-          avatarBg: 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40',
-          pillBg: 'bg-indigo-500/15 text-indigo-200 border-indigo-400/35'
-        },
-        poppy: {
-          label: 'Poppy',
-          dot: '#fb7185',
-          cardBorder: 'border-rose-500/45',
-          cardBg: 'bg-rose-950/15',
-          avatarBg: 'bg-rose-500/20 text-rose-200 border-rose-400/40',
-          pillBg: 'bg-rose-500/15 text-rose-200 border-rose-400/35'
-        },
-        sage: {
-          label: 'Sage',
-          dot: '#2dd4bf',
-          cardBorder: 'border-teal-500/45',
-          cardBg: 'bg-teal-950/15',
-          avatarBg: 'bg-teal-500/20 text-teal-200 border-teal-400/40',
-          pillBg: 'bg-teal-500/15 text-teal-200 border-teal-400/35'
-        }
+const FLOWER_THEMES = {
+        lilac: { label: 'Lilac (Soft Violet/Purple)', hex: '#c084fc' },
+        moonflower: { label: 'Moonflower (Luminous Cyan)', hex: '#22d3ee' },
+        foxglove: { label: 'Foxglove (Magenta Pink)', hex: '#f472b6' },
+        marigold: { label: 'Marigold (Warm Amber/Gold)', hex: '#fbbf24' },
+        fern: { label: 'Fern (Lush Emerald Green)', hex: '#34d399' },
+        bellflower: { label: 'Bellflower (Twilight Indigo)', hex: '#818cf8' },
+        poppy: { label: 'Poppy (Vibrant Coral/Rose)', hex: '#fb7185' },
+        sage: { label: 'Sage (Botanical Teal)', hex: '#2dd4bf' }
       };
 
-      const LEGACY_COLOR_MAP = {
-        amethyst: 'lilac',
-        cyan: 'moonflower',
-        rose: 'foxglove',
-        amber: 'marigold',
-        emerald: 'fern',
-        indigo: 'bellflower',
-        coral: 'poppy',
-        teal: 'sage'
-      };
-
+   
       const DEFAULT_FLOWER_ORDER = ['lilac', 'moonflower', 'foxglove', 'marigold', 'fern', 'bellflower'];
 
       const DAYS = [
@@ -399,9 +345,59 @@
         return (localStorage.getItem(URL_STORAGE_KEY) || '').trim();
       }
 
+      function normalizeHex(input, fallback = '#c084fc') {
+        if (!input || typeof input !== 'string') return fallback;
+        let clean = input.trim();
+        if (!clean.startsWith('#')) clean = '#' + clean;
+        if (/^#[0-9a-fA-F]{3}$/.test(clean)) {
+          clean = '#' + clean[1] + clean[1] + clean[2] + clean[2] + clean[3] + clean[3];
+        }
+        if (/^#[0-9a-fA-F]{6}$/.test(clean)) {
+          return clean.toLowerCase();
+        }
+        return fallback;
+      }
+
+      function hexToRgb(hex) {
+        const clean = normalizeHex(hex).slice(1);
+        const num = parseInt(clean, 16);
+        return {
+          r: (num >> 16) & 255,
+          g: (num >> 8) & 255,
+          b: num & 255
+        };
+      }
+
+      function getReadableTextHex(hex) {
+        const { r, g, b } = hexToRgb(hex);
+        const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        if (luminance < 0.45) {
+          const mix = (c) => Math.round(c + (255 - c) * 0.65);
+          return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
+        }
+        return normalizeHex(hex);
+      }
+
+      function getPlayerThemeStyles(player, idx) {
+        const isCustom = player.color === 'custom';
+        const fallbackKey = DEFAULT_FLOWER_ORDER[idx % DEFAULT_FLOWER_ORDER.length];
+        const baseHex = isCustom
+          ? normalizeHex(player.customHex, FLOWER_THEMES[fallbackKey].hex)
+          : (FLOWER_THEMES[player.color] || FLOWER_THEMES[fallbackKey]).hex;
+
+        const { r, g, b } = hexToRgb(baseHex);
+        const textHex = getReadableTextHex(baseHex);
+
+        return {
+          dotHex: baseHex,
+          cardStyle: `border-color: rgba(${r}, ${g}, ${b}, 0.45); background-color: rgba(${r}, ${g}, ${b}, 0.08);`,
+          avatarStyle: `border-color: rgba(${r}, ${g}, ${b}, 0.45); background-color: rgba(${r}, ${g}, ${b}, 0.20); color: ${textHex};`,
+          pillStyle: `border-color: rgba(${r}, ${g}, ${b}, 0.40); background-color: rgba(${r}, ${g}, ${b}, 0.15); color: ${textHex};`
+        };
+      }
+
       function normalizeFlower(colorKey, fallbackIndex) {
-        if (FLOWER_THEMES[colorKey]) return colorKey;
-        if (LEGACY_COLOR_MAP[colorKey]) return LEGACY_COLOR_MAP[colorKey];
+        if (colorKey === 'custom' || FLOWER_THEMES[colorKey]) return colorKey;
         return DEFAULT_FLOWER_ORDER[fallbackIndex % DEFAULT_FLOWER_ORDER.length];
       }
 
@@ -443,11 +439,15 @@
       }
 
       function createDefaultPlayers() {
-        return Array.from({ length: 6 }, (_, i) => ({
-          id: `p${i + 1}`,
-          name: `Player ${i + 1}`,
-          color: DEFAULT_FLOWER_ORDER[i]
-        }));
+        return Array.from({ length: 6 }, (_, i) => {
+          const colorKey = DEFAULT_FLOWER_ORDER[i];
+          return {
+            id: `p${i + 1}`,
+            name: `Player ${i + 1}`,
+            color: colorKey,
+            customHex: FLOWER_THEMES[colorKey].hex
+          };
+        });
       }
 
       function createEmptyWeekData(players) {
@@ -470,13 +470,24 @@
         let players = createDefaultPlayers();
         if (parsed && Array.isArray(parsed.players) && parsed.players.length === 6) {
           players = parsed.players.map((p, idx) => {
+            const fallbackKey = DEFAULT_FLOWER_ORDER[idx];
             if (typeof p === 'string') {
-              return { id: `p${idx + 1}`, name: p || `Player ${idx + 1}`, color: DEFAULT_FLOWER_ORDER[idx] };
+              return {
+                id: `p${idx + 1}`,
+                name: p || `Player ${idx + 1}`,
+                color: fallbackKey,
+                customHex: FLOWER_THEMES[fallbackKey].hex
+              };
             }
+            const normColor = normalizeFlower(p.color, idx);
+            const defaultHex = normColor === 'custom'
+              ? FLOWER_THEMES[fallbackKey].hex
+              : (FLOWER_THEMES[normColor] || FLOWER_THEMES[fallbackKey]).hex;
             return {
               id: p.id || `p${idx + 1}`,
               name: (p.name && p.name.trim()) ? p.name.trim() : `Player ${idx + 1}`,
-              color: normalizeFlower(p.color, idx)
+              color: normColor,
+              customHex: normalizeHex(p.customHex, defaultHex)
             };
           });
         }
@@ -507,17 +518,7 @@
       }
 
       function loadLocalState() {
-        let raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          for (const key of LEGACY_KEYS) {
-            const legacyRaw = localStorage.getItem(key);
-            if (legacyRaw) {
-              raw = legacyRaw;
-              break;
-            }
-          }
-        }
-
+        const raw = localStorage.getItem(STORAGE_KEY);
         let parsed = null;
         if (raw) {
           try {
@@ -759,42 +760,65 @@
         `;
       }
 
+   function buildDropdownOptions(selectedColor) {
+        const flowerOpts = Object.entries(FLOWER_THEMES).map(([key, item]) =>
+          `<option value="${key}" ${selectedColor === key ? 'selected' : ''}>${item.label}</option>`
+        ).join('');
+        return `${flowerOpts}<option value="custom" ${selectedColor === 'custom' ? 'selected' : ''}>Custom Hex...</option>`;
+      }
+
       function renderThursdayGrid(weekData) {
         const grid = document.getElementById('thursday-grid');
         grid.innerHTML = '';
 
         state.players.forEach((player, idx) => {
           const status = weekData.availability[player.id].thu;
-          const theme = FLOWER_THEMES[player.color] || FLOWER_THEMES[DEFAULT_FLOWER_ORDER[idx]];
+          const styles = getPlayerThemeStyles(player, idx);
+          const isCustom = player.color === 'custom';
 
           const card = document.createElement('div');
           card.setAttribute('role', 'button');
           card.setAttribute('tabindex', '0');
-          card.className = `status-transition flex items-center justify-between gap-3 p-3.5 rounded-xl border ${theme.cardBorder} ${theme.cardBg} hover:brightness-110 cursor-pointer select-none`;
-
-          const flowerOptions = Object.entries(FLOWER_THEMES).map(([key, item]) =>
-            `<option value="${key}" ${player.color === key ? 'selected' : ''}>${item.label}</option>`
-          ).join('');
+          card.setAttribute('style', styles.cardStyle);
+          card.className = 'status-transition flex items-center justify-between gap-2.5 p-3.5 rounded-xl border hover:brightness-110 cursor-pointer select-none';
 
           card.innerHTML = `
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-9 h-9 rounded-full border flex items-center justify-center text-xs font-extrabold shrink-0 ${theme.avatarBg}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div style="${styles.avatarStyle}" class="w-9 h-9 rounded-full border flex items-center justify-center text-xs font-extrabold shrink-0">
                 ${getInitials(player.name)}
               </div>
-              <div class="min-w-0 flex flex-col gap-1">
+              <div class="min-w-0 flex flex-col gap-1.5">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-bold border truncate max-w-[140px] ${theme.pillBg}">
-                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${theme.dot};"></span>
+                  <span style="${styles.pillStyle}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-bold border truncate max-w-[140px]">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${styles.dotHex};"></span>
                     <span class="truncate">${escapeHtml(player.name)}</span>
                   </span>
                   <select
-                    aria-label="Choose flower color for ${escapeHtml(player.name)}"
+                    aria-label="Choose color theme for ${escapeHtml(player.name)}"
                     data-player-id="${player.id}"
                     class="flower-select text-[11px] font-medium bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700/90 rounded-lg pl-2 py-0.5 outline-none focus:border-indigo-400 cursor-pointer"
                   >
-                    ${flowerOptions}
+                    ${buildDropdownOptions(player.color)}
                   </select>
                 </div>
+                ${isCustom ? `
+                  <div class="custom-hex-row flex items-center gap-1.5">
+                    <input
+                      type="color"
+                      value="${escapeHtml(player.customHex)}"
+                      aria-label="Pick color swatch for ${escapeHtml(player.name)}"
+                      class="hex-swatch w-5 h-5 cursor-pointer shrink-0"
+                    />
+                    <input
+                      type="text"
+                      maxlength="7"
+                      value="${escapeHtml(player.customHex)}"
+                      placeholder="#c084fc"
+                      aria-label="Hex color code for ${escapeHtml(player.name)}"
+                      class="hex-text-input w-20 text-[11px] font-mono uppercase bg-slate-950/90 text-slate-200 border border-slate-700 focus:border-indigo-400 rounded-md px-1.5 py-0.5 outline-none"
+                    />
+                  </div>
+                ` : ''}
               </div>
             </div>
             ${getStatusBadgeMarkup(status)}
@@ -805,10 +829,50 @@
           selectEl.addEventListener('keydown', (e) => e.stopPropagation());
           selectEl.addEventListener('change', (e) => {
             e.stopPropagation();
-            player.color = e.target.value;
+            const val = e.target.value;
+            player.color = val;
+            if (val !== 'custom' && FLOWER_THEMES[val]) {
+              player.customHex = FLOWER_THEMES[val].hex;
+            }
             saveState();
             renderAll();
           });
+
+          if (isCustom) {
+            const hexRow = card.querySelector('.custom-hex-row');
+            const swatchInput = card.querySelector('.hex-swatch');
+            const hexTextInput = card.querySelector('.hex-text-input');
+
+            hexRow.addEventListener('click', (e) => e.stopPropagation());
+            hexRow.addEventListener('keydown', (e) => e.stopPropagation());
+
+            swatchInput.addEventListener('input', (e) => {
+              e.stopPropagation();
+              player.customHex = normalizeHex(e.target.value, player.customHex);
+              hexTextInput.value = player.customHex;
+              saveState(400);
+              renderAll();
+            });
+
+            hexTextInput.addEventListener('input', (e) => {
+              e.stopPropagation();
+              const raw = e.target.value.trim();
+              const withHash = raw.startsWith('#') ? raw : '#' + raw;
+              if (/^#[0-9a-fA-F]{6}$/.test(withHash)) {
+                player.customHex = withHash.toLowerCase();
+                swatchInput.value = player.customHex;
+                saveState(400);
+                renderAll();
+              }
+            });
+
+            hexTextInput.addEventListener('blur', (e) => {
+              e.stopPropagation();
+              player.customHex = normalizeHex(e.target.value, player.customHex);
+              saveState(150);
+              renderAll();
+            });
+          }
 
           const toggleThursday = () => {
             weekData.availability[player.id].thu = cycleStatus(weekData.availability[player.id].thu);
@@ -869,15 +933,15 @@
         tbody.innerHTML = '';
 
         state.players.forEach((player, idx) => {
-          const theme = FLOWER_THEMES[player.color] || FLOWER_THEMES[DEFAULT_FLOWER_ORDER[idx]];
+          const styles = getPlayerThemeStyles(player, idx);
           const tr = document.createElement('tr');
           tr.className = 'hover:bg-slate-800/30 transition';
 
           const nameCell = document.createElement('td');
           nameCell.className = 'py-2.5 pr-3';
           nameCell.innerHTML = `
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${theme.pillBg}">
-              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${theme.dot};"></span>
+            <span style="${styles.pillStyle}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${styles.dotHex};"></span>
               <span class="truncate max-w-[110px]">${escapeHtml(player.name)}</span>
             </span>
           `;
@@ -1001,32 +1065,75 @@
       const modal = document.getElementById('roster-modal');
       const rosterInputs = document.getElementById('roster-inputs');
 
-      function openRosterModal() {
+    function openRosterModal() {
         rosterInputs.innerHTML = '';
         state.players.forEach((player, idx) => {
           const row = document.createElement('div');
-          row.className = 'flex items-center gap-2.5';
-
-          const flowerOptions = Object.entries(FLOWER_THEMES).map(([key, item]) =>
-            `<option value="${key}" ${player.color === key ? 'selected' : ''}>${item.label}</option>`
-          ).join('');
+          row.className = 'flex items-center gap-2 flex-wrap sm:flex-nowrap';
+          const isCustom = player.color === 'custom';
 
           row.innerHTML = `
-            <span class="w-6 text-xs font-bold text-slate-500 text-right">#${idx + 1}</span>
+            <span class="w-5 text-xs font-bold text-slate-500 text-right shrink-0">#${idx + 1}</span>
             <input
               type="text"
               value="${escapeHtml(player.name)}"
               data-idx="${idx}"
               placeholder="Player ${idx + 1}"
-              class="roster-name-input flex-1 rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 text-sm text-white px-3 py-2 outline-none"
+              class="roster-name-input flex-1 min-w-[120px] rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 text-sm text-white px-3 py-2 outline-none"
             />
             <select
               data-idx="${idx}"
-              class="roster-color-select flower-select rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 text-xs font-semibold text-slate-200 pl-3 py-2.5 outline-none cursor-pointer"
+              class="roster-color-select flower-select rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 text-xs font-semibold text-slate-200 pl-3 py-2.5 outline-none cursor-pointer shrink-0"
             >
-              ${flowerOptions}
+              ${buildDropdownOptions(player.color)}
             </select>
+            <div data-idx="${idx}" class="roster-hex-wrap ${isCustom ? 'flex' : 'hidden'} items-center gap-1.5 shrink-0">
+              <input
+                type="color"
+                value="${escapeHtml(player.customHex)}"
+                class="roster-hex-swatch hex-swatch w-6 h-6 cursor-pointer"
+              />
+              <input
+                type="text"
+                maxlength="7"
+                value="${escapeHtml(player.customHex)}"
+                placeholder="#c084fc"
+                class="roster-hex-text w-20 rounded-lg bg-slate-950 border border-slate-800 focus:border-indigo-500 text-xs font-mono uppercase text-slate-200 px-2 py-1.5 outline-none"
+              />
+            </div>
           `;
+
+          const selEl = row.querySelector('.roster-color-select');
+          const hexWrap = row.querySelector('.roster-hex-wrap');
+          const swatchEl = row.querySelector('.roster-hex-swatch');
+          const textEl = row.querySelector('.roster-hex-text');
+
+          selEl.addEventListener('change', () => {
+            if (selEl.value === 'custom') {
+              hexWrap.classList.remove('hidden');
+              hexWrap.classList.add('flex');
+            } else {
+              hexWrap.classList.add('hidden');
+              hexWrap.classList.remove('flex');
+              if (FLOWER_THEMES[selEl.value]) {
+                swatchEl.value = FLOWER_THEMES[selEl.value].hex;
+                textEl.value = FLOWER_THEMES[selEl.value].hex;
+              }
+            }
+          });
+
+          swatchEl.addEventListener('input', () => {
+            textEl.value = normalizeHex(swatchEl.value, textEl.value);
+          });
+
+          textEl.addEventListener('input', () => {
+            const raw = textEl.value.trim();
+            const withHash = raw.startsWith('#') ? raw : '#' + raw;
+            if (/^#[0-9a-fA-F]{6}$/.test(withHash)) {
+              swatchEl.value = withHash.toLowerCase();
+            }
+          });
+
           rosterInputs.appendChild(row);
         });
 
@@ -1050,6 +1157,7 @@
       document.getElementById('save-roster-btn').addEventListener('click', () => {
         const nameInputs = rosterInputs.querySelectorAll('.roster-name-input');
         const colorSelects = rosterInputs.querySelectorAll('.roster-color-select');
+        const hexTexts = rosterInputs.querySelectorAll('.roster-hex-text');
 
         nameInputs.forEach((input, idx) => {
           const val = input.value.trim();
@@ -1057,7 +1165,13 @@
         });
 
         colorSelects.forEach((sel, idx) => {
-          state.players[idx].color = normalizeFlower(sel.value, idx);
+          const norm = normalizeFlower(sel.value, idx);
+          state.players[idx].color = norm;
+          if (norm === 'custom') {
+            state.players[idx].customHex = normalizeHex(hexTexts[idx].value, state.players[idx].customHex);
+          } else if (FLOWER_THEMES[norm]) {
+            state.players[idx].customHex = FLOWER_THEMES[norm].hex;
+          }
         });
 
         saveState(100);
