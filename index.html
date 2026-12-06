@@ -142,6 +142,16 @@
       </div>
     </section>
 
+    <!-- Owner-Only Featured Meme Section -->
+    <section id="meme-section" class="hidden mt-6 bg-slate-900/75 border border-slate-800 rounded-2xl p-4 sm:p-5">
+      <img
+        id="meme-image"
+        src=""
+        alt="Party Meme"
+        class="w-full max-h-[480px] object-contain rounded-xl mx-auto block"
+      />
+    </section>
+
 <!-- Availability Matrix (Mon–Sun) -->
     <section class="mt-6 bg-slate-900/75 border border-slate-800 rounded-2xl p-4 sm:p-6">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -292,6 +302,7 @@
       // Optional: Paste your Google Apps Script Web App URL directly between the quotes below
       // so everyone who opens the GitHub Pages link is automatically connected without pasting it:
       const HARDCODED_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyF8dFUhSSrqqv2HcEtHvaNWioxpODRhBWz904Ag0hCMOQnxiBIlr-gasAdxu0u6R5B/exec";
+      const FEATURED_MEME_URL = "https://www.tiktok.com/@selkieunderthemoon/video/7713342029496929567?is_from_webapp=1&sender_device=pc&web_id=7673935792167339533"; // Paste a direct image URL here to show a meme, or leave "" to hide the section
 
       const STORAGE_KEY = 'platonicPolycule_v1_state';
       const URL_STORAGE_KEY = 'platonicPolycule_script_url';
@@ -898,10 +909,26 @@ const FLOWER_THEMES = {
         }
       }
 
+      function renderMemeSection() {
+        const section = document.getElementById('meme-section');
+        const img = document.getElementById('meme-image');
+        const url = (FEATURED_MEME_URL || '').trim();
+
+        if (url && /^https?:\/\//i.test(url)) {
+          img.onerror = () => section.classList.add('hidden');
+          img.onload = () => section.classList.remove('hidden');
+          img.src = url;
+        } else {
+          img.removeAttribute('src');
+          section.classList.add('hidden');
+        }
+      }
+
       function renderAll() {
         const weekData = ensureCurrentWeek();
         renderWeekHeader();
         renderVerdictBanner(weekData);
+        renderMemeSection();
         renderBackupTable(weekData);
         renderNotes(weekData);
       }
