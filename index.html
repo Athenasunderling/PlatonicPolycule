@@ -142,39 +142,24 @@
       </div>
     </section>
 
-    <!-- Primary Thursday Check-In -->
+<!-- Availability Matrix (Mon–Sun) -->
     <section class="mt-6 bg-slate-900/75 border border-slate-800 rounded-2xl p-4 sm:p-6">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div>
-          <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-            Thursday Check-In
-            <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Default Session</span>
-          </h3>
-          <p class="text-xs text-slate-400 mt-0.5">Tap a card to cycle: <span class="text-slate-300 font-medium">Unanswered</span> &rarr; <span class="text-emerald-400 font-medium">Available</span> &rarr; <span class="text-rose-400 font-medium">Unavailable</span></p>
+          <h3 class="text-base sm:text-lg font-bold text-white">Availability</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Tap any cell to toggle <span class="text-slate-300 font-medium">?</span> &rarr; <span class="text-emerald-400 font-medium">&#10003;</span> &rarr; <span class="text-rose-400 font-medium">&#10005;</span>. Any night with 6/6 highlights automatically.</p>
         </div>
 
         <div class="flex items-center gap-3 text-xs text-slate-400">
           <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>Unanswered</span>
           <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Available</span>
           <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Unavailable</span>
+          <div id="backup-highlight-pill" class="hidden text-xs font-bold px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30"></div>
         </div>
-      </div>
-
-      <div id="thursday-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-    </section>
-
-    <!-- Backup Nights Matrix -->
-    <section class="mt-6 bg-slate-900/75 border border-slate-800 rounded-2xl p-4 sm:p-6">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <div>
-          <h3 class="text-base sm:text-lg font-bold text-white">Backup Nights</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Tap any cell to toggle <span class="text-slate-300 font-medium">?</span> &rarr; <span class="text-emerald-400 font-medium">&#10003;</span> &rarr; <span class="text-rose-400 font-medium">&#10005;</span>. Any night with 6/6 highlights automatically.</p>
-        </div>
-        <div id="backup-highlight-pill" class="hidden text-xs font-bold px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30"></div>
       </div>
 
       <div class="overflow-x-auto -mx-2 px-2">
-        <table class="w-full border-collapse text-left min-w-[540px]">
+        <table class="w-full border-collapse text-left min-w-[600px]">
           <thead>
             <tr id="backup-table-head" class="border-b border-slate-800 text-xs font-semibold text-slate-400"></tr>
           </thead>
@@ -335,8 +320,6 @@ const FLOWER_THEMES = {
         { key: 'sat', short: 'Sat', offset: 5 },
         { key: 'sun', short: 'Sun', offset: 6 }
       ];
-
-      const BACKUP_DAYS = DAYS.filter(d => d.key !== 'thu');
 
       function getScriptUrl() {
         if (HARDCODED_SCRIPT_URL && HARDCODED_SCRIPT_URL.trim()) {
@@ -743,8 +726,8 @@ const FLOWER_THEMES = {
           else thuUnanswered++;
         });
 
-        const winningBackups = BACKUP_DAYS.filter(d =>
-          state.players.every(p => weekData.availability[p.id][d.key] === 'available')
+        const winningBackups = DAYS.filter(d =>
+          d.key !== 'thu' && state.players.every(p => weekData.availability[p.id][d.key] === 'available')
         );
 
         banner.className = 'mt-5 rounded-2xl border p-4 sm:p-5 transition-all duration-200';
@@ -770,7 +753,7 @@ const FLOWER_THEMES = {
           banner.classList.add('bg-slate-900/90', 'border-slate-700/80', 'text-slate-100');
           iconEl.textContent = '⏳';
           titleEl.textContent = `Waiting on Party Check-Ins (${answered}/6 Answered)`;
-          subEl.textContent = 'Everyone starts Unanswered (gray). Tap your card below to check in for Thursday.';
+          subEl.textContent = 'Everyone starts Unanswered (gray). Tap your row below to mark your availability.';
         }
 
         countsEl.innerHTML = `
@@ -778,81 +761,6 @@ const FLOWER_THEMES = {
           <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30">${thuUnavailable} Red</span>
           <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">${thuUnanswered} ?</span>
         `;
-      }
-
-      function getStatusBadgeMarkup(status) {
-        if (status === 'available') {
-          return `
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              Available
-            </span>
-          `;
-        }
-        if (status === 'unavailable') {
-          return `
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 shrink-0">
-              <span class="w-2 h-2 rounded-full bg-rose-400"></span>
-              Unavailable
-            </span>
-          `;
-        }
-        return `
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800/90 text-slate-300 border border-slate-700 shrink-0">
-            <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-            Unanswered
-          </span>
-        `;
-      }
-
-   function buildDropdownOptions(selectedColor) {
-        const flowerOpts = Object.entries(FLOWER_THEMES).map(([key, item]) =>
-          `<option value="${key}" ${selectedColor === key ? 'selected' : ''}>${item.label}</option>`
-        ).join('');
-        return `${flowerOpts}<option value="custom" ${selectedColor === 'custom' ? 'selected' : ''}>Custom Hex...</option>`;
-      }
-
-      function renderThursdayGrid(weekData) {
-        const grid = document.getElementById('thursday-grid');
-        grid.innerHTML = '';
-
-        state.players.forEach((player, idx) => {
-          const status = weekData.availability[player.id].thu;
-          const styles = getPlayerThemeStyles(player, idx);
-
-          const card = document.createElement('div');
-          card.setAttribute('role', 'button');
-          card.setAttribute('tabindex', '0');
-          card.setAttribute('style', styles.cardStyle);
-          card.className = 'status-transition flex items-center justify-between gap-2.5 p-3.5 rounded-xl border hover:brightness-110 cursor-pointer select-none';
-
-       card.innerHTML = `
-            <div class="flex items-center gap-3 min-w-0">
-              ${renderAvatarMarkup(player, styles, 'w-9 h-9 text-xs')}
-              <span style="${styles.pillStyle}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-bold border truncate max-w-[170px]">
-                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${styles.dotHex};"></span>
-                <span class="truncate">${escapeHtml(player.name)}</span>
-              </span>
-            </div>
-            ${getStatusBadgeMarkup(status)}
-          `;
-
-          const toggleThursday = () => {
-            weekData.availability[player.id].thu = cycleStatus(weekData.availability[player.id].thu);
-            saveState();
-            renderAll();
-          };
-
-          card.addEventListener('click', toggleThursday);
-          card.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              toggleThursday();
-            }
-          });
-
-          grid.appendChild(card);
-        });
       }
 
       function renderBackupTable(weekData) {
@@ -863,7 +771,7 @@ const FLOWER_THEMES = {
         const dayTotals = {};
         const fullDays = [];
 
-        BACKUP_DAYS.forEach(d => {
+        DAYS.forEach(d => {
           let greenCount = 0;
           state.players.forEach(p => {
             if (weekData.availability[p.id][d.key] === 'available') greenCount++;
@@ -881,12 +789,15 @@ const FLOWER_THEMES = {
 
         thead.innerHTML = `
           <th class="py-2.5 pr-3 font-semibold text-slate-400">Party Member</th>
-          ${BACKUP_DAYS.map(d => {
+          ${DAYS.map(d => {
             const dateObj = addDays(currentMonday, d.offset);
             const isFull = dayTotals[d.key] === 6;
+            const isThu = d.key === 'thu';
             return `
-              <th class="py-2.5 px-1.5 text-center ${isFull ? 'text-amber-300' : 'text-slate-300'}">
-                <div class="font-bold">${d.short}</div>
+              <th class="py-2.5 px-1.5 text-center ${isFull ? 'text-amber-300' : isThu ? 'text-indigo-300' : 'text-slate-300'}">
+                <div class="font-bold flex items-center justify-center gap-1">
+                  ${d.short}${isThu ? '<span class="text-[10px] text-indigo-400" title="Default Session">★</span>' : ''}
+                </div>
                 <div class="text-[11px] font-normal text-slate-500">${dateObj.getMonth() + 1}/${dateObj.getDate()}</div>
               </th>
             `;
@@ -903,18 +814,22 @@ const FLOWER_THEMES = {
           const nameCell = document.createElement('td');
           nameCell.className = 'py-2.5 pr-3';
           nameCell.innerHTML = `
-            <span style="${styles.pillStyle}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border">
-              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${styles.dotHex};"></span>
-              <span class="truncate max-w-[110px]">${escapeHtml(player.name)}</span>
-            </span>
+            <div class="flex items-center gap-2">
+              ${renderAvatarMarkup(player, styles, 'w-7 h-7 text-[11px]')}
+              <span style="${styles.pillStyle}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${styles.dotHex};"></span>
+                <span class="truncate max-w-[110px]">${escapeHtml(player.name)}</span>
+              </span>
+            </div>
           `;
           tr.appendChild(nameCell);
 
-          BACKUP_DAYS.forEach(d => {
+          DAYS.forEach(d => {
             const st = weekData.availability[player.id][d.key];
             const isFull = dayTotals[d.key] === 6;
+            const isThu = d.key === 'thu';
             const td = document.createElement('td');
-            td.className = `py-2 px-1.5 text-center ${isFull ? 'bg-amber-500/5' : ''}`;
+            td.className = `py-2 px-1 text-center ${isFull ? 'bg-amber-500/5' : isThu ? 'bg-indigo-500/[0.04]' : ''}`;
 
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -949,11 +864,11 @@ const FLOWER_THEMES = {
         summaryTr.className = 'border-t border-slate-800 bg-slate-950/40';
         summaryTr.innerHTML = `
           <td class="py-2.5 pr-3 text-xs font-bold text-slate-400">Ready Count</td>
-          ${BACKUP_DAYS.map(d => {
+          ${DAYS.map(d => {
             const count = dayTotals[d.key];
             const isFull = count === 6;
             return `
-              <td class="py-2.5 px-1.5 text-center">
+              <td class="py-2.5 px-1 text-center">
                 <span class="inline-block px-2 py-0.5 rounded-md text-xs font-extrabold ${
                   isFull
                     ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
@@ -979,7 +894,6 @@ const FLOWER_THEMES = {
         const weekData = ensureCurrentWeek();
         renderWeekHeader();
         renderVerdictBanner(weekData);
-        renderThursdayGrid(weekData);
         renderBackupTable(weekData);
         renderNotes(weekData);
       }
